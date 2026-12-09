@@ -1,6 +1,6 @@
 {
   "name": "mobile-emulator-skill",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Realistic iOS & Android phones for web apps, that your AI agent can see and drive (MCP server included). Zero dependencies, one command.",
   "type": "module",
   "bin": {
