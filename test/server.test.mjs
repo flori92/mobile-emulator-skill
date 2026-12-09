@@ -20,6 +20,20 @@ test('port shorthand becomes a localhost URL', async () => {
   const state = await (await fetch(`${BASE}/api/state`)).json();
   assert.equal(state.url, 'http://localhost:3000');
   assert.equal(state.device, 'iphone-16-pro');
+  assert.equal(state.home, false, 'an app URL opens the app, not the home screen');
+  assert.deepEqual(state.installed, [`http://127.0.0.1:${PORT}/demo/index.html`, 'http://localhost:3000']);
+});
+
+test('home screen: demo app is installed with its name and icon, HOME goes back', async () => {
+  await ready;
+  const demo = `http://127.0.0.1:${PORT}/demo/index.html`;
+  const info = await (await fetch(`${BASE}/api/app-info?url=${encodeURIComponent(demo)}`)).json();
+  assert.equal(info.name, 'Orbit');
+  assert.match(info.icon, /^data:image\/svg\+xml;base64,/);
+  assert.equal((await fetch(`${BASE}/api/app-info?url=${encodeURIComponent('http://example.com')}`)).status, 404, 'only installed apps are fetched');
+  const post = (body) => fetch(`${BASE}/api/control`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+  assert.equal((await post({ home: true })).state.home, true);
+  assert.equal((await post({ url: 'http://localhost:3000' })).state.home, false, 'opening a URL leaves the home screen');
 });
 
 test('agent can change device and URL, and read logs', async () => {

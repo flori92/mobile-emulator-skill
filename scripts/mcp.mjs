@@ -72,7 +72,7 @@ const TOOLS = [
     inputSchema: obj({ direction: { type: 'string', enum: ['up', 'down', 'left', 'right'] }, amount: { type: 'number' }, ...TARGET }) },
   { name: 'emulator_type', description: 'Type into a field (targeted, or the focused one). Replaces its value. submit=true presses Enter.',
     inputSchema: obj({ value: { type: 'string' }, submit: { type: 'boolean' }, ...TARGET }, ['value']) },
-  { name: 'emulator_press', description: 'Press a key or button: Enter, Tab, Escape, Backspace, Up/Down/Left/Right, or BACK, FORWARD, RELOAD.',
+  { name: 'emulator_press', description: 'Press a key or button: Enter, Tab, Escape, Backspace, Up/Down/Left/Right, or HOME (home screen), BACK, FORWARD, RELOAD.',
     inputSchema: obj({ key: { type: 'string' } }, ['key']) },
   { name: 'emulator_wait_for', description: 'Wait until text appears (or disappears with gone=true).',
     inputSchema: obj({ text: { type: 'string' }, gone: { type: 'boolean' }, timeout: { type: 'number', description: 'ms, default 5000' } }, ['text']) },
@@ -154,6 +154,7 @@ async function callTool(name, a = {}) {
     await ensurePage();
     const before = new Set((await api('/api/logs')).map((l) => l.id));
     const result = await api('/api/act', { ...a, action: ACT[name] });
+    await sleep(250); // errors travel app → page → server after the action returns; let them land
     // Surface console errors the action caused, so the agent sees breakage without asking.
     const fresh = (await api('/api/logs')).filter((l) => !before.has(l.id) && (l.level === 'error' || l.level === 'warn'));
     const extra = fresh.length ? `\n\nConsole during this action:\n${fresh.map((l) => `${l.level}: ${l.message}`).join('\n')}` : '';

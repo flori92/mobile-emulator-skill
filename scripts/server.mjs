@@ -40,6 +40,7 @@ function parseArgs(argv) {
     port: 4173,
     host: '127.0.0.1',
     listDevices: false,
+    demo: false,
     json: false,
     help: false,
     open: Boolean(process.stdout.isTTY), // agents run without a TTY: no stray browser windows for them
@@ -57,6 +58,7 @@ function parseArgs(argv) {
     else if (token === '--port' && argv[i + 1]) args.port = Number(argv[++i]);
     else if (token === '--host' && argv[i + 1]) args.host = argv[++i];
     else if (token === '--list-devices') args.listDevices = true;
+    else if (token === '--demo') args.demo = true;
     else if (token === '--json') args.json = true;
     else if (token === '--help' || token === '-h') args.help = true;
     else if (token === '--open') args.open = true;
@@ -83,6 +85,7 @@ Options:
   --no-proxy                 Load iframe directly instead of using the local bridge proxy
   --port <PORT>              Local server port (default: 4173)
   --host <HOST>              Bind address (default: 127.0.0.1)
+  --demo                     Start on the home screen with the built-in demo app
   --list-devices             List available device presets
   --json                     Output JSON when used with --list-devices
   --open / --no-open         Open the emulator in your browser (default: on in a terminal)
@@ -110,8 +113,17 @@ if (args.listDevices) {
   process.exit(0);
 }
 
+// Built-in showcase app (ui/demo), served by this server.
+const DEMO_URL = `http://127.0.0.1:${args.port}/demo/index.html`;
+const startUrl = args.demo ? DEMO_URL : args.url;
+
 const state = {
-  url: args.url,
+  url: startUrl,
+  // Home screen shown instead of the app; tapping an app icon opens it.
+  home: args.demo || startUrl === 'about:blank',
+  // Apps on the home screen: every URL opened gets "installed", like a PWA.
+  installed: [DEMO_URL, ...(startUrl.startsWith('http') && startUrl !== DEMO_URL ? [startUrl] : [])],
+  demoUrl: DEMO_URL,
   device: getDeviceById(args.device).id,
   secondaryDevice: getDeviceById(args.secondaryDevice).id,
   dualMode: Boolean(args.dualMode),
@@ -332,6 +344,32 @@ function freshScreenshot(dev, slot, file) {
     proc.on('error', (err) => done(err.message));
     proc.on('exit', () => done());
   });
+}
+
+// Name and icon of an installed app, read from its HTML (apple-touch-icon, icon, title), like a phone does for a PWA.
+const appInfoCache = new Map();
+async function appInfo(url) {
+  if (appInfoCache.has(url)) return appInfoCache.get(url);
+  const host = new URL(url).host;
+  let info = { ok: true, name: host, icon: null };
+  try {
+    const html = await (await fetch(url, { signal: AbortSignal.timeout(4000) })).text();
+    const title = html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim();
+    const appName = html.match(/<meta[^>]+name=["']apple-mobile-web-app-title["'][^>]*content=["']([^"']+)/i)?.[1]
+      || html.match(/<meta[^>]+name=["']application-name["'][^>]*content=["']([^"']+)/i)?.[1];
+    info.name = (appName || title || host).slice(0, 24);
+    const links = [...html.matchAll(/<link[^>]+>/gi)].map((m) => m[0]);
+    const rank = (tag) => (/apple-touch-icon/i.test(tag) ? 0 : /rel=["'][^"']*icon/i.test(tag) ? 1 : 9);
+    const best = links.filter((t) => rank(t) < 9).sort((a, b) => rank(a) - rank(b))[0];
+    const href = best?.match(/href=["']([^"']+)/i)?.[1] || '/favicon.ico';
+    const iconRes = await fetch(new URL(href, url), { signal: AbortSignal.timeout(4000) });
+    const type = iconRes.headers.get('content-type') || '';
+    if (iconRes.ok && type.startsWith('image/')) {
+      info.icon = `data:${type.split(';')[0]};base64,${Buffer.from(await iconRes.arrayBuffer()).toString('base64')}`;
+    }
+  } catch { /* app not running yet: letter icon */ }
+  if (info.icon) appInfoCache.set(url, info);
+  return info;
 }
 
 function broadcastState() {
@@ -619,6 +657,12 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === '/api/app-info' && req.method === 'GET') {
+    const target = reqUrl.searchParams.get('url') || '';
+    if (!state.installed.includes(target)) return sendJson(res, 404, { ok: false, error: 'Unknown app' });
+    return sendJson(res, 200, await appInfo(target));
+  }
+
   if (pathname === '/api/devices' && req.method === 'GET') {
     return sendJson(res, 200, DEVICES);
   }
@@ -687,6 +731,13 @@ const server = http.createServer(async (req, res) => {
       const body = raw ? JSON.parse(raw) : {};
       if (typeof body.url === 'string' && body.url.trim()) {
         state.url = body.url.trim();
+        state.home = false;
+        if (/^https?:/i.test(state.url) && !state.installed.includes(state.url)) {
+          state.installed = [...state.installed, state.url].slice(-8);
+        }
+      }
+      if (typeof body.home === 'boolean') {
+        state.home = body.home;
       }
       if (typeof body.device === 'string') {
         state.device = getDeviceById(body.device).id;

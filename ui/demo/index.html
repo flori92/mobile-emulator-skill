@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Orbit Coffee</title>
+<meta name="apple-mobile-web-app-title" content="Orbit" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<link rel="icon" href="icon.svg" />
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, 'SF Pro Text', Roboto, 'Segoe UI', system-ui, sans-serif;
+    background: #0d0b1f; color: #f5f3ff; min-height: 100vh; padding-bottom: 96px;
+  }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 6px; }
+  header small { color: #a5a3c9; font-size: 13px; }
+  header h1 { font-size: 24px; letter-spacing: -0.02em; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #f472b6, #8b5cf6); display: grid; place-items: center; font-weight: 700; }
+  .hero {
+    margin: 14px 20px; border-radius: 26px; padding: 22px; min-height: 168px; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 85% 20%, #fbbf24 0 26px, transparent 27px),
+      radial-gradient(circle at 85% 20%, rgba(251, 191, 36, .25) 0 46px, transparent 47px),
+      radial-gradient(120% 120% at 0% 100%, #7c3aed 0%, #312e81 45%, #0f172a 100%);
+  }
+  .hero::after { content: ''; position: absolute; right: -40px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .12); transform: rotate(-20deg) scaleY(.35); }
+  .hero span { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: #fde68a; }
+  .hero h2 { font-size: 26px; line-height: 1.1; margin: 8px 0 10px; max-width: 70%; }
+  .hero p { color: #ddd6fe; font-size: 13px; max-width: 65%; }
+  .stars i { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; opacity: .7; }
+  .chips { display: flex; gap: 8px; padding: 6px 20px 2px; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; padding: 9px 16px; border-radius: 999px; background: #1c1938; color: #c4b5fd; font-size: 14px; border: 0; }
+  .chip.on { background: #f5f3ff; color: #1e1b4b; font-weight: 600; }
+  h3 { padding: 18px 20px 10px; font-size: 18px; }
+  .list { display: grid; gap: 12px; padding: 0 20px; }
+  .item { display: flex; align-items: center; gap: 14px; background: #16142e; border-radius: 20px; padding: 12px; }
+  .pic { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; font-size: 34px; flex: none; }
+  .item div { flex: 1; }
+  .item b { display: block; font-size: 16px; }
+  .item small { color: #a5a3c9; font-size: 12px; }
+  .item em { display: block; font-style: normal; margin-top: 4px; font-weight: 600; color: #fde68a; }
+  .add { width: 38px; height: 38px; border-radius: 12px; border: 0; background: #8b5cf6; color: #fff; font-size: 22px; }
+  .cartbar {
+    position: fixed; left: 16px; right: 16px; bottom: 16px; height: 60px; border-radius: 20px; border: 0;
+    background: linear-gradient(90deg, #f59e0b, #f97316); color: #1c1006; font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+    box-shadow: 0 12px 30px rgba(249, 115, 22, .35); transform: translateY(140%); transition: transform .3s;
+  }
+  .cartbar.show { transform: none; }
+  .sheet { position: fixed; inset: 0; background: rgba(5, 4, 15, .6); display: none; align-items: flex-end; }
+  .sheet.open { display: flex; }
+  .panel { width: 100%; background: #f8f7ff; color: #1e1b4b; border-radius: 28px 28px 0 0; padding: 10px 20px 24px; animation: up .3s; }
+  @keyframes up { from { transform: translateY(100%); } }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: #cbd5e1; margin: 0 auto 14px; }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 15px; }
+  .promo { display: flex; gap: 8px; margin: 12px 0; }
+  .promo input { flex: 1; padding: 13px 14px; border-radius: 14px; border: 1px solid #ddd6fe; font-size: 15px; background: #fff; }
+  .promo button { padding: 0 16px; border-radius: 14px; border: 0; background: #ede9fe; color: #5b21b6; font-weight: 600; }
+  .total { font-size: 20px; font-weight: 800; border-top: 1px solid #e2e8f0; margin-top: 6px; padding-top: 14px; }
+  .pay { width: 100%; height: 56px; margin-top: 16px; border-radius: 18px; border: 0; background: #1e1b4b; color: #fff; font-size: 17px; font-weight: 700; }
+  .done { position: fixed; inset: 0; display: none; place-items: center; text-align: center; background: radial-gradient(circle at 50% 35%, #4c1d95, #0d0b1f 70%); }
+  .done.show { display: grid; }
+  .done h2 { font-size: 28px; margin: 14px 0 6px; }
+  .done p { color: #c4b5fd; }
+</style>
+</head>
+<body>
+  <header>
+    <div><small>Good morning, Ada</small><h1>Orbit Coffee</h1></div>
+    <div class="avatar" aria-label="Profile">A</div>
+  </header>
+
+  <section class="hero">
+    <div class="stars"><i style="left:12%;top:18%"></i><i style="left:40%;top:10%"></i><i style="left:62%;top:30%"></i><i style="left:30%;top:80%"></i><i style="left:72%;top:72%"></i></div>
+    <span>New · Limited orbit</span>
+    <h2>Nebula Cold Brew</h2>
+    <p>Slow-steeped for 18 hours, served at zero gravity.</p>
+  </section>
+
+  <nav class="chips">
+    <button class="chip on">All</button><button class="chip">Coffee</button><button class="chip">Cold</button><button class="chip">Pastries</button><button class="chip">Merch</button>
+  </nav>
+
+  <h3>Popular now</h3>
+  <div class="list" id="list"></div>
+
+  <button class="cartbar" id="cartbar" aria-label="View cart"><span id="cartCount">1 item</span><span id="cartTotal">$0.00</span></button>
+
+  <div class="sheet" id="sheet">
+    <div class="panel">
+      <div class="grab"></div>
+      <div id="lines"></div>
+      <div class="promo"><input id="promo" placeholder="Promo code" autocomplete="off" /><button id="apply">Apply</button></div>
+      <div class="row"><span>Discount</span><span id="discount">–</span></div>
+      <div class="row total"><span>Total</span><span id="total">$0.00</span></div>
+      <button class="pay" id="pay">Pay now</button>
+    </div>
+  </div>
+
+  <div class="done" id="done"><div><div style="font-size:64px">🚀</div><h2>Order in orbit!</h2><p>Pick it up at the counter in 4 minutes.</p></div></div>
+
+<script>
+  const MENU = [
+    { id: 'nebula', name: 'Nebula Cold Brew', note: '18h steep · oat milk', price: 5.5, emoji: '🧋', bg: 'linear-gradient(135deg,#312e81,#7c3aed)' },
+    { id: 'latte', name: 'Saturn Latte', note: 'Double shot · ring of foam', price: 4.75, emoji: '☕', bg: 'linear-gradient(135deg,#78350f,#f59e0b)' },
+    { id: 'croissant', name: 'Comet Croissant', note: 'Butter · baked at dawn', price: 3.25, emoji: '🥐', bg: 'linear-gradient(135deg,#9a3412,#fdba74)' },
+    { id: 'muffin', name: 'Moon Muffin', note: 'Blueberry crater', price: 3.5, emoji: '🧁', bg: 'linear-gradient(135deg,#1e3a8a,#60a5fa)' },
+  ];
+  const PROMOS = { ORBIT10: { discount: { percent: 10 } }, FIRSTFLIGHT: { discount: { percent: 20 } } };
+  const cart = new Map();
+  let promo = null;
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => '$' + n.toFixed(2);
+
+  $('list').innerHTML = MENU.map((m) => `
+    <div class="item"><div class="pic" style="background:${m.bg}">${m.emoji}</div>
+    <div><b>${m.name}</b><small>${m.note}</small><em>${money(m.price)}</em></div>
+    <button class="add" data-id="${m.id}" aria-label="Add ${m.name}">+</button></div>`).join('');
+
+  function subtotal() {
+    return [...cart].reduce((sum, [id, qty]) => sum + MENU.find((m) => m.id === id).price * qty, 0);
+  }
+
+  function render() {
+    const count = [...cart.values()].reduce((a, b) => a + b, 0);
+    $('cartbar').classList.toggle('show', count > 0);
+    $('cartCount').textContent = `${count} item${count > 1 ? 's' : ''}`;
+    $('cartTotal').textContent = money(subtotal());
+    $('lines').innerHTML = [...cart].map(([id, qty]) => {
+      const m = MENU.find((x) => x.id === id);
+      return `<div class="row"><span>${qty} × ${m.name}</span><span>${money(m.price * qty)}</span></div>`;
+    }).join('');
+    // Intentional demo bug: an unknown promo code is stored, and .discount of it is undefined.
+    const off = promo ? subtotal() * promo.discount.percent / 100 : 0;
+    $('discount').textContent = off ? '−' + money(off) : '–';
+    $('total').textContent = money(subtotal() - off);
+  }
+
+  document.addEventListener('click', (e) => {
+    const add = e.target.closest('.add');
+    if (add) { cart.set(add.dataset.id, (cart.get(add.dataset.id) || 0) + 1); render(); console.log('Added to cart:', add.dataset.id); }
+  });
+  $('cartbar').onclick = () => $('sheet').classList.add('open');
+  $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').classList.remove('open'); };
+  $('apply').onclick = () => {
+    const code = $('promo').value.trim().toUpperCase();
+    promo = PROMOS[code] || { code };
+    render();
+  };
+  $('pay').onclick = () => {
+    $('sheet').classList.remove('open');
+    $('done').classList.add('show');
+    console.log('Order placed:', money(subtotal()));
+  };
+</script>
+</body>
+</html>

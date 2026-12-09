@@ -5,6 +5,10 @@
 **The phone your AI agent can see and drive, and that you can talk to it through.**
 Realistic iOS & Android phones for any web app, in your browser, in one command. Zero dependencies, no Xcode, no Android Studio, no phone in your hand. Works on Windows, macOS and Linux.
 
+![An AI agent opens an app from the phone's home screen, orders, tries a promo code and catches the crash from the console](https://raw.githubusercontent.com/flori92/mobile-emulator-skill/main/docs/demo.gif)
+
+*Real recording: the agent's MCP calls on the left, the phone on the right. White circles show where the agent touches.*
+
 ```bash
 npx mobile-emulator-skill 3000
 ```
@@ -17,7 +21,7 @@ Give it to your agent (Claude Code, Cursor, Codex, any MCP client):
 claude mcp add mobile-emulator -- npx -y mobile-emulator-skill mcp
 ```
 
-<!-- TODO: demo GIF here (agent taps through the app -> console error shows up in the tool result -> agent fixes the code) -->
+Try it with the built-in demo app: `npx mobile-emulator-skill --demo`
 
 ---
 
@@ -27,6 +31,7 @@ claude mcp add mobile-emulator -- npx -y mobile-emulator-skill mcp
 - **Errors come to the agent by themselves**: every action returns the console errors it caused. No need to ask.
 - **You and the agent share one console**: click log lines, write a note, press `Ctrl+Enter`, and the agent gets it (`emulator_inbox`). The agent writes back (`emulator_say`), and every action it takes appears in the console as 🤖.
 - **Live screenshots with the phone frame**, ready to paste in a PR or a tweet, in ~0.2 s.
+- **A real home screen**: your app installed with its own name and icon (read from your HTML, like a PWA), widgets, dock, iOS and Android layouts. Tap to open, `HOME` to go back.
 - **Phones that look real**: metal rims in the real finishes, Dynamic Island, notch, punch-hole camera, iOS and Android status bars that follow the page's colour, landscape safe areas.
 - **iOS and Android side by side**, slow 3G and offline in one click.
 
@@ -93,11 +98,12 @@ git clone https://github.com/flori92/mobile-emulator-skill && cd mobile-emulator
 npx mobile-emulator-skill 3000                         # port shorthand
 npx mobile-emulator-skill localhost:5173/checkout      # any URL
 npx mobile-emulator-skill 3000 --dual                  # iPhone + Pixel side by side
+npx mobile-emulator-skill --demo                       # home screen + built-in demo app
 npx mobile-emulator-skill 3000 --device galaxy-s24 --network 3g
 npx mobile-emulator-skill --list-devices
 ```
 
-Keys: `D` dual mode, `R` rotate, `C` console. URL params: `?dual=1&device=pixel-9-pro&network=3g&landscape=1`.
+Keys: `D` dual mode, `R` rotate, `C` console. Click the home indicator to go to the home screen. URL params: `?dual=1&device=pixel-9-pro&network=3g&landscape=1`.
 
 ## Devices
 

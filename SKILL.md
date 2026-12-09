@@ -91,7 +91,8 @@ More actions, same endpoint:
 -d '{"action":"long_press","ref":3,"ms":800}'
 # Swipe with touch events (up = content scrolls down); target an element for carousels
 -d '{"action":"swipe","direction":"left","selector":".carousel"}'
-# Keys: Enter, Tab, Escape, Backspace, Up/Down/Left/Right, and BACK, FORWARD, RELOAD
+# Keys: Enter, Tab, Escape, Backspace, Up/Down/Left/Right, and HOME (home screen), BACK, FORWARD, RELOAD.
+# On the home screen, apps are buttons: tap one by its name to open it.
 -d '{"action":"press","key":"BACK"}'
 -d '{"action":"wait_for","text":"Order confirmed","timeout":8000}'
 # Several steps in one call; stops at the first failure

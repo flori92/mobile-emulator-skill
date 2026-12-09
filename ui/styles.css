@@ -401,59 +401,6 @@ select:hover {
   background: #fff;
 }
 
-.empty-state {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 24px;
-  background: #0f131a;
-  color: #e2e8f0;
-}
-
-.empty-state h2 {
-  margin: 0 0 8px;
-  font-size: 17px;
-}
-
-.empty-state p {
-  margin: 0 0 16px;
-  font-size: 12px;
-  color: #94a3b8;
-  line-height: 1.5;
-}
-
-.empty-state code {
-  background: #1e293b;
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: #93c5fd;
-}
-
-.quick-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-
-.chip {
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #e2e8f0;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.chip:hover {
-  border-color: var(--accent);
-}
-
 .home-bar {
   display: flex;
   align-items: flex-end;
@@ -636,3 +583,32 @@ select:hover {
 .log-row.human .log-tag { color: #34d399; }
 .console-hint { color: var(--muted); font-size: 11px; margin-left: 6px; }
 .btn-agent { border-color: #34d399; color: #34d399; }
+
+/* Home screen: wallpaper behind transparent bars (original gradients, not OS wallpapers). */
+.screen.home .status-bar, .screen.home .home-bar, .screen.home .viewport-host,
+.screen.home .viewport-host iframe { background: transparent; }
+.screen.home.os-ios {
+  background:
+    radial-gradient(60% 45% at 15% 20%, #ff7a59 0%, transparent 70%),
+    radial-gradient(55% 40% at 90% 35%, #7b5cff 0%, transparent 70%),
+    radial-gradient(70% 50% at 30% 85%, #1fb6ff 0%, transparent 70%),
+    linear-gradient(160deg, #2a1b5e, #0b1d4a 60%, #071233);
+}
+.screen.home.os-android {
+  background:
+    radial-gradient(70% 50% at 80% 15%, #ffd8c2 0%, transparent 70%),
+    radial-gradient(70% 55% at 10% 70%, #8fb3ff 0%, transparent 70%),
+    linear-gradient(170deg, #4f6bd8, #2b3f8f 65%, #1b2559);
+}
+.home-bar { cursor: pointer; }
+/* Opening an app zooms it in from the icon, like iOS and Android. */
+.screen.app-open .viewport-host iframe { animation: app-open 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes app-open { from { transform: scale(0.35); opacity: 0; border-radius: 40px; } }
+
+/* Agent touch indicator */
+.touch-dot {
+  position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: none; z-index: 10;
+  background: rgba(255, 255, 255, 0.35); border: 2px solid rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  animation: touch-dot ease-out forwards;
+}
+@keyframes touch-dot { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }

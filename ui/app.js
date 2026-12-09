@@ -86,7 +86,6 @@ function getTimeString() {
 function normalizeUrl(raw) {
   const trimmed = (raw || '').trim();
   if (!trimmed || trimmed === 'about:blank') return 'about:blank';
-  if (trimmed === 'demo://app') return 'demo://app';
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `http://${trimmed}`;
 }
@@ -95,52 +94,28 @@ function getDevice(id) {
   return devices.find((d) => d.id === id) || devices[1] || devices[0];
 }
 
-function buildDemoAppHtml(dev, slot) {
-  const accent = dev.os === 'ios' ? '#0a84ff' : '#3ddc84';
-  const osTag = dev.os === 'ios' ? 'SwiftUI / Safari WebKit' : 'Material You / Chrome';
-  return `<!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-  *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-  body{margin:0;background:#0b1120;color:#f8fafc;padding:18px 16px 24px}
-  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-  .tag{font-size:11px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:${accent};font-weight:600}
-  .card{background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid #334155;border-radius:18px;padding:18px;margin-bottom:14px}
-  .balance{font-size:28px;font-weight:700;margin:6px 0 4px}
-  .muted{font-size:12px;color:#94a3b8}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-  .stat{background:#111827;border:1px solid #1f2937;border-radius:14px;padding:12px}
-  .stat strong{display:block;font-size:16px;margin-top:4px}
-  .btn{width:100%;padding:12px;border:0;border-radius:12px;background:${accent};color:#051018;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:8px}
-  .btn.sec{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
-  .list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-  .row{display:flex;justify-content:space-between;padding:10px 12px;background:#111827;border-radius:10px;font-size:13px}
-</style></head><body>
-  <div class="top">
-    <div><div class="muted">App Démo Mobile</div><strong>${dev.name}</strong></div>
-    <span class="tag">${dev.osVersion}</span>
-  </div>
-  <div class="card">
-    <div class="muted">${osTag} • ${dev.width}×${dev.height}</div>
-    <div class="balance">14 820 €</div>
-    <div class="muted">+12,4% ce mois-ci • Viewport temps réel</div>
-  </div>
-  <div class="grid">
-    <div class="stat"><span class="muted">Latence</span><strong>24 ms</strong></div>
-    <div class="stat"><span class="muted">Density</span><strong>${dev.dpr}x DPR</strong></div>
-  </div>
-  <button class="btn" onclick="parent.postMessage({type:'emulator-console',device:'${slot}',level:'info',message:'Action Paiement cliquée sur ${dev.name}'},'*')">Tester une action (+ log)</button>
-  <button class="btn sec" onclick="parent.postMessage({type:'emulator-console',device:'${slot}',level:'error',message:'TypeError: Simulated API timeout on /api/checkout'},'*')">Simuler une erreur JS</button>
-  <div class="list">
-    <div class="row"><span>Abonnement Cloud</span><strong>-29,00 €</strong></div>
-    <div class="row"><span>Virement Client #48</span><strong style="color:#22c55e">+1 450,00 €</strong></div>
-    <div class="row"><span>API Stripe Payout</span><strong style="color:#22c55e">+620,00 €</strong></div>
-  </div>
-</body></html>`;
+// Name and icon of each installed app (read by the server from the app's HTML), for the home screen.
+const appInfo = new Map();
+const LETTER_BG = ['linear-gradient(135deg,#6366f1,#a855f7)', 'linear-gradient(135deg,#f97316,#ef4444)', 'linear-gradient(135deg,#10b981,#0ea5e9)', 'linear-gradient(135deg,#ec4899,#f43f5e)'];
+
+function userApps() {
+  return (state.installed || []).map((url, i) => {
+    const info = appInfo.get(url);
+    if (!info && serverAvailable) {
+      appInfo.set(url, { name: new URL(url).host });
+      fetch(`/api/app-info?url=${encodeURIComponent(url)}`).then((r) => r.json()).then((got) => {
+        if (!got.ok) return;
+        appInfo.set(url, got);
+        if (state.home) render();
+      });
+    }
+    const name = info?.name || new URL(url).host;
+    return { url, name, icon: info?.icon, letter: info?.icon ? null : name[0].toUpperCase(), bg: LETTER_BG[i % LETTER_BG.length] };
+  });
 }
 
 function buildFrameSrc(targetUrl, slot, deviceId) {
-  if (targetUrl === 'about:blank' || targetUrl === 'demo://app') return 'about:blank';
+  if (targetUrl === 'about:blank') return 'about:blank';
   if (!state.proxyMode || !serverAvailable) return targetUrl;
   const qs = new URLSearchParams({
     url: targetUrl,
@@ -177,7 +152,13 @@ function statusIcons(dev) {
 
 // Colour the status and home bars like the page under them, as iOS and Android do.
 function tintBars(screen, iframe) {
-  let bg = 'rgb(15, 19, 26)'; // matches the empty state
+  if (screen.classList.contains('home')) {
+    // Home screen: the wallpaper runs under transparent bars.
+    screen.style.setProperty('--bar-bg', 'transparent');
+    screen.style.setProperty('--bar-fg', '#fff');
+    return;
+  }
+  let bg = 'rgb(15, 19, 26)';
   try {
     const doc = iframe.contentDocument;
     const loaded = iframe.srcdoc || (iframe.src && !iframe.src.startsWith('about:'));
@@ -197,7 +178,7 @@ function createPhoneCard(slot, dev) {
   const width = isLandscape ? dev.height : dev.width;
   const height = isLandscape ? dev.width : dev.height;
   const targetUrl = normalizeUrl(state.url);
-  const isDemo = targetUrl === 'demo://app';
+  const onHome = state.home ?? targetUrl === 'about:blank';
   const frameSrc = buildFrameSrc(targetUrl, slot, dev.id);
   const isTablet = dev.category === 'ipad' || dev.category === 'android-tablet';
   const legacy = dev.category === 'iphone' && dev.cutout === 'none'; // iPhone SE: home button, thick bezels
@@ -221,7 +202,7 @@ function createPhoneCard(slot, dev) {
          style="--metal:${dev.frameColor};padding:${legacy ? `72px ${bezel}px` : `${bezel}px`};border-radius:${frameRadius}px">
       <span class="hw b1"></span><span class="hw b2"></span><span class="hw b3"></span><span class="hw b4"></span>
       ${legacy ? '<span class="earpiece"></span><span class="home-button"></span>' : ''}
-      <div class="screen ${state.showSafeAreas ? 'show-safe-areas' : ''} ${isLandscape ? 'landscape' : ''}"
+      <div class="screen os-${dev.os} ${onHome ? 'home' : 'app-open'} ${state.showSafeAreas ? 'show-safe-areas' : ''} ${isLandscape ? 'landscape' : ''}"
            style="width:${width}px;height:${height}px;border-radius:${screenRadius}px">
         <div class="cutout ${dev.cutout}"></div>
         <div class="status-bar os-${dev.os} ${barTop ? '' : 'hidden'}" style="height:${barTop}px">
@@ -237,16 +218,6 @@ function createPhoneCard(slot, dev) {
             title="${dev.name}"
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
           ></iframe>
-          <div class="empty-state ${targetUrl === 'about:blank' ? '' : 'hidden'}">
-            <h2>Prêt à émuler (${dev.os === 'ios' ? 'iOS' : 'Android'})</h2>
-            <p>Entre une URL locale (ex. <code>http://localhost:3000</code>) ou lance l'app démo.</p>
-            <div class="quick-links">
-              <button type="button" class="chip" data-url="demo://app">App Démo</button>
-              <button type="button" class="chip" data-url="http://localhost:3000">localhost:3000</button>
-              <button type="button" class="chip" data-url="http://localhost:5173">localhost:5173</button>
-              <button type="button" class="chip" data-url="http://localhost:8081">localhost:8081</button>
-            </div>
-          </div>
         </div>
         <div class="home-bar os-${dev.os} ${barBottom ? '' : 'hidden'}" style="height:${barBottom}px"><span class="home-indicator"></span></div>
       </div>
@@ -265,14 +236,12 @@ function createPhoneCard(slot, dev) {
         '<style data-mobile-emulator>html{scrollbar-width:none}::-webkit-scrollbar{display:none}</style>');
     } catch { /* cross-origin */ }
   });
-  if (isDemo) {
-    iframe.srcdoc = buildDemoAppHtml(dev, slot);
-  } else {
-    iframe.src = frameSrc;
-  }
+  if (onHome) iframe.srcdoc = buildHomeHtml(dev, userApps());
+  else iframe.src = frameSrc;
 
-  wrapper.querySelectorAll('.chip').forEach((btn) => {
-    btn.addEventListener('click', () => sendControl({ url: btn.dataset.url }));
+  // Home indicator (or the SE's home button) goes back to the home screen, like the real gesture.
+  wrapper.querySelectorAll('.home-bar, .home-button').forEach((el) => {
+    el.addEventListener('click', () => sendControl({ home: true }));
   });
 
   return { wrapper, width, height };
@@ -529,10 +498,30 @@ function center(el) {
   return [r.x + r.width / 2, r.y + r.height / 2];
 }
 
+// Show where the agent touches, like the "show touches" developer option (drawn outside the app's DOM).
+function showTouch(win, cx, cy, ms = 450) {
+  const host = win.frameElement?.parentElement;
+  if (!host) return;
+  const dot = document.createElement('span');
+  dot.className = 'touch-dot';
+  dot.style.cssText = `left:${cx + (parseFloat(host.style.paddingLeft) || 0)}px;top:${cy}px;animation-duration:${ms}ms`;
+  host.appendChild(dot);
+  setTimeout(() => dot.remove(), ms);
+}
+
+// scrollIntoView also scrolls every parent document, which would slide the phone off the emulator stage.
+function scrollInPhone(el) {
+  const keep = [stage.scrollTop, stage.scrollLeft, window.scrollX, window.scrollY];
+  el.scrollIntoView({ block: 'center' });
+  [stage.scrollTop, stage.scrollLeft] = keep;
+  window.scrollTo(keep[2], keep[3]);
+}
+
 function tapOnce(win, el) {
   const [cx, cy] = center(el);
+  showTouch(win, cx, cy);
   for (const t of ['pointerdown', 'touchstart', 'mousedown', 'pointerup', 'touchend', 'mouseup']) fire(win, el, t, cx, cy);
-  el.focus?.();
+  el.focus?.({ preventScroll: true });
   el.click();
 }
 
@@ -561,6 +550,7 @@ function pressKey(win, doc, key) {
   if (lower === 'back') { win.history.back(); return { ok: true }; }
   if (lower === 'forward') { win.history.forward(); return { ok: true }; }
   if (lower === 'reload') { win.location.reload(); return { ok: true }; }
+  if (lower === 'home') { sendControl({ home: true }); return { ok: true }; }
   const el = doc.activeElement || doc.body;
   const name = { enter: 'Enter', tab: 'Tab', escape: 'Escape', esc: 'Escape', backspace: 'Backspace', space: ' ',
     up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[lower] || k;
@@ -570,7 +560,7 @@ function pressKey(win, doc, key) {
   if (go && name === 'Backspace' && 'value' in el) setValue(win, el, el.value.slice(0, -1));
   if (go && name === 'Tab') {
     const focusables = [...doc.querySelectorAll(INTERACTIVE)].filter((n) => isVisible(n, win) && !n.disabled);
-    focusables[(focusables.indexOf(el) + 1) % focusables.length]?.focus();
+    focusables[(focusables.indexOf(el) + 1) % focusables.length]?.focus({ preventScroll: true });
   }
   el.dispatchEvent(new win.KeyboardEvent('keyup', opts));
   return { ok: true, focused: doc.activeElement && doc.activeElement !== doc.body ? describe(doc.activeElement) : null };
@@ -625,7 +615,7 @@ async function runAct(act) {
     const axis = dir === 'left' || dir === 'right' ? 'x' : 'y';
     const el = findTarget(doc, win, act);
     if (act.action === 'scroll' && el) {
-      el.scrollIntoView({ block: 'center' });
+      scrollInPhone(el);
       return { ok: true, scrollY: Math.round(win.scrollY) };
     }
     const amount = Number(act.distance ?? act.amount) || (axis === 'x' ? win.innerWidth : win.innerHeight) * 0.7;
@@ -648,7 +638,7 @@ async function runAct(act) {
 
   const el = act.action === 'type' && act.ref == null && !act.selector && !act.text ? doc.activeElement : findTarget(doc, win, act);
   if (!el || el === doc.body) return { ok: false, error: 'Element not found. Run a snapshot to get refs.' };
-  if (act.x == null) el.scrollIntoView({ block: 'center' });
+  if (act.x == null) scrollInPhone(el);
 
   if (act.action === 'tap') {
     tapOnce(win, el);
@@ -664,6 +654,7 @@ async function runAct(act) {
   }
   if (act.action === 'long_press') {
     const [cx, cy] = center(el);
+    showTouch(win, cx, cy, (Number(act.ms) || 600) + 300);
     fire(win, el, 'pointerdown', cx, cy); fire(win, el, 'touchstart', cx, cy); fire(win, el, 'mousedown', cx, cy);
     await sleep(Number(act.ms) || 600);
     fire(win, el, 'contextmenu', cx, cy);
@@ -672,7 +663,7 @@ async function runAct(act) {
   }
 
   // type
-  el.focus();
+  el.focus({ preventScroll: true });
   setValue(win, el, String(act.value ?? ''));
   if (act.submit) pressKey(win, doc, 'Enter');
   return { ok: true, typed: describe(el) };
@@ -751,6 +742,7 @@ evalInput.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('message', (ev) => {
+  if (ev.data?.type === 'emulator-launch') return sendControl({ url: ev.data.url });
   if (!ev.data || ev.data.type !== 'emulator-console') return;
   if (serverAvailable) {
     fetch('/api/logs', {
@@ -820,7 +812,7 @@ async function init() {
   }
 
   const patch = {};
-  if (params.get('demo') === '1') patch.url = 'demo://app';
+  if (params.get('demo') === '1') Object.assign(patch, { url: state.demoUrl || `${location.origin}/demo/index.html`, home: true });
   if (params.get('dual') === '1') patch.dualMode = true;
   if (params.get('device')) patch.device = params.get('device');
   if (params.get('secondary')) patch.secondaryDevice = params.get('secondary');
