@@ -725,8 +725,9 @@ document.querySelectorAll('.filter-btn').forEach((btn) => {
   });
 });
 
-evalForm.addEventListener('submit', (e) => {
-  e.preventDefault();
+// Entrée envoie à l'agent (le cas courant) ; le JavaScript se lance seulement à la demande (Ctrl+Entrée ou bouton),
+// sinon un message en français part dans le téléphone comme du code et finit en SyntaxError.
+function runJs() {
   const code = evalInput.value.trim();
   if (!code) return;
   const target = evalTarget.value;
@@ -736,14 +737,18 @@ evalForm.addEventListener('submit', (e) => {
     }
   });
   evalInput.value = '';
-});
+}
 
-document.getElementById('sendAgentBtn').addEventListener('click', sendToAgent);
+evalForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  sendToAgent();
+});
+document.getElementById('runJsBtn').addEventListener('click', runJs);
 document.getElementById('copyLogsBtn').addEventListener('click', copyLogs);
 evalInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     e.preventDefault();
-    sendToAgent();
+    runJs();
   }
 });
 

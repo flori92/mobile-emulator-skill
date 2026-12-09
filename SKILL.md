@@ -108,7 +108,16 @@ Every action you take is shown to the human in the emulator console.
 
 ## Talk With the Human Through the Console
 
-The human can select console lines, write a note and press "→ Agent" (Ctrl+Enter).
+The human can select console lines, write a note and press "→ Agent" (Enter; Ctrl+Enter runs the text as JavaScript instead).
+
+**Always listen while the emulator is open.** Nothing wakes you when the human writes: right after launching,
+start the listener as a background command. It exits with the message as soon as one arrives, which wakes you;
+answer, then start it again.
+
+```bash
+# Background command: prints the next human message, then exits
+node "$SKILL_DIR/scripts/listen.mjs" --port 4173
+```
 
 ```bash
 # Read what the human sent (wait up to 30 s for one)
