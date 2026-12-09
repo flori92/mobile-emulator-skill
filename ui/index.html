@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mobile Emulator Skill</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-theme="dark">
+    <header class="toolbar">
+      <div class="toolbar-group brand">
+        <span class="dot" id="netDot"></span>
+        <strong>Mobile Emulator</strong>
+        <span id="osBadge" class="badge">iOS 18</span>
+      </div>
+
+      <form id="urlForm" class="url-bar">
+        <button type="button" id="reloadBtn" class="icon-btn" title="Recharger">↻</button>
+        <input
+          id="urlInput"
+          type="text"
+          placeholder="http://localhost:3000"
+          spellcheck="false"
+          autocomplete="off"
+        />
+        <button type="submit" class="primary-btn">Aller</button>
+      </form>
+
+      <div class="toolbar-group controls">
+        <select id="deviceSelect" aria-label="Appareil principal"></select>
+        <select id="secondaryDeviceSelect" class="hidden" aria-label="Appareil secondaire"></select>
+
+        <button type="button" id="dualBtn" class="btn" title="Mode double écran iOS + Android (D)">
+          Duo
+        </button>
+        <button type="button" id="rotateBtn" class="btn" title="Pivoter Portrait/Paysage (R)">
+          ⟳ Pivoter
+        </button>
+
+        <select id="networkSelect" aria-label="Profil réseau" title="Simulation réseau">
+          <option value="online">Online</option>
+          <option value="4g">Fast 4G</option>
+          <option value="3g">Slow 3G</option>
+          <option value="offline">Offline</option>
+        </select>
+
+        <button type="button" id="proxyBtn" class="btn active" title="Bridge Proxy (Console JS + Throttling réseau)">
+          Proxy
+        </button>
+
+        <select id="zoomSelect" aria-label="Zoom">
+          <option value="auto" selected>Auto</option>
+          <option value="0.5">50%</option>
+          <option value="0.65">65%</option>
+          <option value="0.75">75%</option>
+          <option value="0.9">90%</option>
+          <option value="1">100%</option>
+        </select>
+
+        <button type="button" id="safeAreaBtn" class="btn" title="Afficher les Safe Areas">
+          Safe Areas
+        </button>
+        <button type="button" id="screenshotBtn" class="btn" title="Capturer une image PNG">
+          Capture
+        </button>
+        <button type="button" id="consoleBtn" class="btn" title="Afficher/Masquer la console JS (C)">
+          Console <span id="logCount" class="pill">0</span>
+        </button>
+        <button type="button" id="themeBtn" class="btn" title="Basculer thème clair/sombre">
+          ☀/☾
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <main class="stage" id="stage">
+        <div class="devices-row" id="devicesRow"></div>
+      </main>
+
+      <section class="console-drawer hidden" id="consoleDrawer">
+        <div class="console-header">
+          <div class="console-tabs">
+            <strong>Console JS</strong>
+            <button type="button" class="filter-btn active" data-filter="all">Tous</button>
+            <button type="button" class="filter-btn" data-filter="log">Log</button>
+            <button type="button" class="filter-btn" data-filter="warn">Warn</button>
+            <button type="button" class="filter-btn" data-filter="error">Error</button>
+            <button type="button" class="filter-btn" data-filter="agent">Agent</button>
+            <span class="console-hint" id="selectionHint">Clique des lignes pour les sélectionner</span>
+          </div>
+          <div class="console-actions">
+            <button type="button" id="copyLogsBtn" class="btn-sm" title="Copier les lignes sélectionnées (ou les erreurs) pour les coller dans le chat de l'agent">Copier</button>
+            <select id="evalTarget" aria-label="Cible eval">
+              <option value="primary">Écran 1</option>
+              <option value="secondary">Écran 2</option>
+              <option value="all">Tous</option>
+            </select>
+            <button type="button" id="clearConsoleBtn" class="btn-sm">Effacer</button>
+            <button type="button" id="closeConsoleBtn" class="btn-sm">✕</button>
+          </div>
+        </div>
+        <div class="console-body" id="consoleBody"></div>
+        <form id="evalForm" class="console-input-bar">
+          <span class="prompt">&gt;</span>
+          <input
+            id="evalInput"
+            type="text"
+            placeholder="JS à exécuter (Entrée), ou message pour l'agent (Ctrl+Entrée)"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="submit" class="btn-sm">Exécuter</button>
+          <button type="button" id="sendAgentBtn" class="btn-sm btn-agent" title="Envoyer le message et les lignes sélectionnées à l'agent (Ctrl+Entrée)">→ Agent</button>
+        </form>
+      </section>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

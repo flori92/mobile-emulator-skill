@@ -1,0 +1,43 @@
+{
+  "name": "mobile-emulator-skill",
+  "version": "1.0.0",
+  "description": "Realistic iOS & Android phones for web apps, that your AI agent can see and drive (MCP server included). Zero dependencies, one command.",
+  "type": "module",
+  "bin": {
+    "mobile-emulator-skill": "scripts/cli.mjs"
+  },
+  "files": [
+    "scripts",
+    "ui",
+    "references",
+    "SKILL.md"
+  ],
+  "scripts": {
+    "start": "node scripts/server.mjs",
+    "mcp": "node scripts/mcp.mjs",
+    "devices": "node scripts/server.mjs --list-devices",
+    "install-skill": "node scripts/install.mjs",
+    "test": "node --test"
+  },
+  "keywords": [
+    "mobile",
+    "emulator",
+    "ios",
+    "android",
+    "simulator",
+    "responsive",
+    "claude-code",
+    "cursor",
+    "codex",
+    "agent-skill",
+    "ai-agent",
+    "expo",
+    "pwa",
+    "mcp",
+    "mcp-server"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
