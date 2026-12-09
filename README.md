@@ -1,5 +1,7 @@
 # 📱 mobile-emulator-skill
 
+[![test](https://github.com/flori92/mobile-emulator-skill/actions/workflows/test.yml/badge.svg)](https://github.com/flori92/mobile-emulator-skill/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
+
 **The phone your AI agent can see and drive, and that you can talk to it through.**
 Realistic iOS & Android phones for any web app, in your browser, in one command. Zero dependencies, no Xcode, no Android Studio, no phone in your hand. Works on Windows, macOS and Linux.
 
@@ -78,6 +80,12 @@ A real session (trimmed):
 The agent found the bug without being told where to look.
 
 Other MCP clients use the same command: `npx -y mobile-emulator-skill mcp`.
+
+Or install it as an Agent Skill (Claude Code, Cursor, Codex), without MCP:
+
+```bash
+git clone https://github.com/flori92/mobile-emulator-skill && cd mobile-emulator-skill && npm run install-skill
+```
 
 ## Usage
 

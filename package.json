@@ -37,6 +37,12 @@
     "mcp-server"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flori92/mobile-emulator-skill.git"
+  },
+  "homepage": "https://github.com/flori92/mobile-emulator-skill#readme",
+  "bugs": "https://github.com/flori92/mobile-emulator-skill/issues",
   "engines": {
     "node": ">=18.0.0"
   }
