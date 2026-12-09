@@ -21,19 +21,21 @@ Always invoke scripts using the skill directory path (`$SKILL_DIR`):
 
 ```bash
 # Single phone (iPhone 16 Pro)
-node "$SKILL_DIR/scripts/server.mjs" --url http://localhost:3000 --device iphone-16-pro
+node "$SKILL_DIR/scripts/server.mjs" --url http://localhost:3000 --device iphone-16-pro --open
 
 # Side-by-side iOS + Android dual mode
-node "$SKILL_DIR/scripts/server.mjs" --url http://localhost:3000 --dual --device iphone-16-pro --secondary-device pixel-9-pro
+node "$SKILL_DIR/scripts/server.mjs" --url http://localhost:3000 --dual --device iphone-16-pro --secondary-device pixel-9-pro --open
 
 # Simulate Slow 3G or Offline
-node "$SKILL_DIR/scripts/server.mjs" --url http://localhost:3000 --network 3g
+node "$SKILL_DIR/scripts/server.mjs" --url http://localhost:3000 --network 3g --open
 
 # List all device presets
 node "$SKILL_DIR/scripts/server.mjs" --list-devices --json
 ```
 
 Default emulator URL: `http://127.0.0.1:4173`.
+
+Always pass `--open`: it opens the emulator in its own Chrome/Edge window, the only place where screenshots show the live screen. Run the server in the background so it keeps running.
 
 ## Live Control & Console Inspection from the Agent
 

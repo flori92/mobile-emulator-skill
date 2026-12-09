@@ -75,7 +75,7 @@ function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 3200);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), Math.max(3200, msg.length * 60));
 }
 
 function getTimeString() {
@@ -394,22 +394,28 @@ async function sendControl(patch) {
 }
 
 async function captureScreenshot() {
-  // In the emulator window the server captures the live phone, frame included, without a share-screen prompt.
+  // With the server, it captures the phone itself: no share-screen prompt, which embedded browsers refuse.
   if (serverAvailable) {
+    showToast('Capture en cours…');
     try {
       const r = await (await fetch('/api/screenshot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ frame: true, inline: true }),
       })).json();
-      if (r.ok && r.mode === 'live') {
-        const a = document.createElement('a');
-        a.href = r.dataUrl;
-        a.download = r.path.split(/[\\/]/).pop();
-        a.click();
-        return showToast(`Capture enregistrée : screenshots/${a.download}`);
-      }
-    } catch { /* fall back to screen sharing below */ }
+      if (!r.ok) return showToast(`Capture impossible : ${r.error}`);
+      const a = document.createElement('a');
+      a.href = r.dataUrl;
+      a.download = r.path.split(/[\\/]/).pop();
+      a.click();
+      return showToast(r.opened
+        ? 'Cet onglet ne peut pas être capturé : la fenêtre de l’émulateur s’est ouverte et la capture y a été faite. Continue dans cette fenêtre.'
+        : r.mode === 'fresh'
+          ? `Capture faite sur un chargement à neuf de la page (sans tes actions) : ${r.path}`
+          : `Capture téléchargée (copie : ${r.path})`);
+    } catch (err) {
+      return showToast(`Capture impossible : ${err.message}`);
+    }
   }
   try {
     const stream = await navigator.mediaDevices.getDisplayMedia({

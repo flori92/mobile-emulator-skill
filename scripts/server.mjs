@@ -264,7 +264,7 @@ async function cdpSession(wsUrl) {
   };
 }
 
-async function liveCapture(slot, withFrame) {
+async function liveCapture(slot, withFrame, settleMs = 0) {
   if (typeof WebSocket === 'undefined') throw new Error('Node 22+ needed for live screenshots');
   const activeId = [...sseClients].at(-1)?.pageId;
   if (!activeId) throw new Error('No emulator page open');
@@ -285,7 +285,14 @@ async function liveCapture(slot, withFrame) {
       returnByValue: true,
       awaitPromise: true,
       // Wait for zoom/rotation transitions, or the box would be measured mid-animation.
-      expression: `(async () => { await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
+      expression: `(async () => {
+        // In a window that just opened, let the app finish loading before the picture.
+        if (${settleMs}) {
+          const frame = document.querySelector('iframe[data-slot="${slot === 'secondary' ? 'secondary' : 'primary'}"]');
+          for (let i = 0; i < 50 && frame?.contentDocument?.readyState !== 'complete'; i++) await new Promise((r) => setTimeout(r, 200));
+          await new Promise((r) => setTimeout(r, ${settleMs}));
+        }
+        await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
         const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return null;
         const r = el.getBoundingClientRect();
         return { x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height, cssW: el.offsetWidth, dpr: devicePixelRatio }; })()`,
@@ -314,8 +321,21 @@ async function takeScreenshot(slot, withFrame) {
     fs.writeFileSync(file, shot.png);
     return { ok: true, mode: 'live', path: file, device: dev.id, width: shot.width, height: shot.height };
   } catch (err) {
+    // The emulator is shown in an ordinary tab, which can't be captured: open the capturable window and use it.
+    if (findBrowser() && typeof WebSocket !== 'undefined') {
+      openWindow();
+      for (let i = 0; i < 24; i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        try {
+          const shot = await liveCapture(slot, withFrame, 1500);
+          fs.writeFileSync(file, shot.png);
+          return { ok: true, mode: 'live', opened: true, path: file, device: dev.id, width: shot.width, height: shot.height,
+            note: 'Opened the emulator window (the previous tab could not be captured). Keep using that window: captures there are instant and show the live screen.' };
+        } catch { /* window still opening */ }
+      }
+    }
     const fresh = await freshScreenshot(dev, slot, file);
-    return fresh.ok ? { ...fresh, mode: 'fresh', note: `Fresh page load, not the live screen (${err.message}). Open the emulator with --open for live screenshots.` } : fresh;
+    return fresh.ok ? { ...fresh, mode: 'fresh', note: `Fresh page load, not the live screen (${err.message}).` } : fresh;
   }
 }
 
@@ -332,7 +352,7 @@ function freshScreenshot(dev, slot, file) {
       '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--mute-audio',
       `--user-data-dir=${profile}`, `--window-size=${w},${h}`,
       '--force-device-scale-factor=1', // 1x keeps the image small for the agent's context window
-      `--user-agent=${dev.userAgent}`, '--virtual-time-budget=5000', `--screenshot=${file}`, target,
+      `--user-agent=${dev.userAgent}`, '--virtual-time-budget=10000', `--screenshot=${file}`, target,
     ], { stdio: 'ignore' });
     const timer = setTimeout(() => proc.kill(), 30000);
     const done = (error) => {
