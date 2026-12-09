@@ -21,6 +21,12 @@ Give it to your agent (Claude Code, Cursor, Codex, any MCP client):
 claude mcp add mobile-emulator -- npx -y mobile-emulator-skill mcp
 ```
 
+On Windows, wrap `npx` in `cmd /c` (and use `claude.cmd` if PowerShell blocks `claude.ps1`):
+
+```powershell
+claude.cmd mcp add mobile-emulator -- cmd /c npx -y mobile-emulator-skill mcp
+```
+
 Try it with the built-in demo app: `npx mobile-emulator-skill --demo`
 
 ---
