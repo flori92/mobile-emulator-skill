@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark-bg.png">
+    <img src="docs/logo-light-bg.png" alt="mobile-emulator-skill: an iPhone and an Android phone side by side, an AI agent taps a button" width="360">
+  </picture>
+</p>
+
 # 📱 mobile-emulator-skill
 
 [![test](https://github.com/flori92/mobile-emulator-skill/actions/workflows/test.yml/badge.svg)](https://github.com/flori92/mobile-emulator-skill/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
@@ -35,7 +42,7 @@ Try it with the built-in demo app: `npx mobile-emulator-skill --demo`
 
 - **Your agent drives the phone**: 17 MCP tools to read the screen, tap, type, swipe, long-press, press keys, wait for text, run JS, take screenshots.
 - **Errors come to the agent by themselves**: every action returns the console errors it caused. No need to ask.
-- **You and the agent share one console**: click log lines, write a note, press `Ctrl+Enter`, and the agent gets it (`emulator_inbox`). The agent writes back (`emulator_say`), and every action it takes appears in the console as 🤖.
+- **You and the agent share one console**: click log lines, write a note, press `Enter`, and the agent gets it (`emulator_inbox`; `Ctrl+Enter` runs the text as JavaScript in the phone instead). The agent writes back (`emulator_say`), and every action it takes appears in the console as 🤖.
 - **Live screenshots with the phone frame**, ready to paste in a PR or a tweet, in ~0.2 s.
 - **A real home screen**: your app installed with its own name and icon (read from your HTML, like a PWA), widgets, dock, iOS and Android layouts. Tap to open, `HOME` to go back.
 - **Phones that look real**: metal rims in the real finishes, Dynamic Island, notch, punch-hole camera, iOS and Android status bars that follow the page's colour, landscape safe areas.
